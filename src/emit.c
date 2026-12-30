@@ -209,12 +209,22 @@ void emit_sanitize_expr(char *expr, size_t n){
       if(buf[i]=='.'){
         size_t mj=i+1; while(isalnum((unsigned char)buf[mj])||buf[mj]=='_') mj++;
         char mtok0[MAX_NAME]={0}; copy_nstr(mtok0,sizeof(mtok0),buf+i+1,mj-(i+1));
-        if(buf[mj]=='(' && (!strcmp(mtok0,"replace")||!strcmp(mtok0,"contains")||!strcmp(mtok0,"get")||!strcmp(mtok0,"keys"))){
+        if(buf[mj]=='(' && (!strcmp(mtok0,"replace")||!strcmp(mtok0,"contains")||!strcmp(mtok0,"get")||!strcmp(mtok0,"keys")||!strcmp(mtok0,"find")||!strcmp(mtok0,"startswith")||!strcmp(mtok0,"endswith")||!strcmp(mtok0,"strip")||!strcmp(mtok0,"count")||!strcmp(mtok0,"index")||!strcmp(mtok0,"sort")||!strcmp(mtok0,"reverse")||!strcmp(mtok0,"values")||!strcmp(mtok0,"items"))){
           size_t astart=mj+1; size_t aend=astart; int depth=1; while(buf[aend]&&depth>0){ if(buf[aend]=='(') depth++; else if(buf[aend]==')') depth--; if(depth>0) aend++; } char argb[512]={0}; copy_nstr(argb,sizeof(argb),buf+astart,aend-astart);
           char tmpb[1024];
           if(!strcmp(mtok0,"replace")){ char *cm=NULL; int d2=0; int inq=0; for(size_t k=0;argb[k];k++){ if(argb[k]=='"') inq=!inq; if(!inq&&argb[k]==','&&d2==0){ cm=argb+k; break; } } if(cm){ *cm=0; snprintf(tmpb,sizeof(tmpb),"stellar_str_replace(&arena, %s, %s, %s)",tok,argb,cm+1); } else snprintf(tmpb,sizeof(tmpb),"%s",tok); }
           else if(!strcmp(mtok0,"contains")){ const char *ty2=g_fvars?vars_type(g_fvars,tok):NULL; if(ty2&&!strncmp(ty2,"list",4)&&strstr(ty2,"str")) snprintf(tmpb,sizeof(tmpb),"stellar_str_list_contains(%s, %s_len, %s)",tok,tok,argb); else if(ty2&&!strncmp(ty2,"list",4)) snprintf(tmpb,sizeof(tmpb),"stellar_int_contains(%s, %s_len, %s)",tok,tok,argb); else snprintf(tmpb,sizeof(tmpb),"stellar_str_contains(%s, %s)",tok,argb); }
           else if(!strcmp(mtok0,"get")){ char *cm=NULL; int inq=0; for(size_t k=0;argb[k];k++){ if(argb[k]=='"') inq=!inq; if(!inq&&argb[k]==','){ cm=argb+k; break; } } char keyb[128]={0}; char defb[256]={0}; if(cm){ copy_nstr(keyb,sizeof(keyb),argb,(size_t)(cm-argb)); copy_str(defb,sizeof(defb),cm+1); } else copy_str(keyb,sizeof(keyb),argb); char keyclean[128]={0}; { const char *kb=keyb; if(kb[0]=='"'){ size_t kl=strlen(kb); if(kl>=2) copy_nstr(keyclean,sizeof(keyclean),kb+1,kl-2); } else copy_str(keyclean,sizeof(keyclean),kb); } const char *dt2=g_fvars?dict_type(g_fvars,tok,keyclean):NULL; if(keyb[0]=='"'){ size_t kl=strlen(keyb); if(kl>=2) copy_nstr(keyclean,sizeof(keyclean),keyb+1,kl-2); } else copy_str(keyclean,sizeof(keyclean),keyb); if(dt2&&!strcmp(dt2,"str")){ if(!defb[0]) copy_str(defb,sizeof(defb),"\"\""); snprintf(tmpb,sizeof(tmpb),"stellar_dict_get_str(%s_keys, %s_svals, %s_len, \"%s\", %s)",tok,tok,tok,keyclean,defb); } else if(dt2){ if(!defb[0]) copy_str(defb,sizeof(defb),"0"); snprintf(tmpb,sizeof(tmpb),"stellar_dict_get_int(%s_keys, %s_ivals, %s_len, \"%s\", %s)",tok,tok,tok,keyclean,defb); } else { if(strchr(defb,'"')!=NULL){ if(!defb[0]) copy_str(defb,sizeof(defb),"\"\""); snprintf(tmpb,sizeof(tmpb),"stellar_dict_get_str(%s_keys, %s_svals, %s_len, \"%s\", %s)",tok,tok,tok,keyclean,defb); } else { if(!defb[0]) copy_str(defb,sizeof(defb),"0"); snprintf(tmpb,sizeof(tmpb),"stellar_dict_get_int(%s_keys, %s_ivals, %s_len, \"%s\", %s)",tok,tok,tok,keyclean,defb); } } }
+          else if(!strcmp(mtok0,"find")){ snprintf(tmpb,sizeof(tmpb),"stellar_str_find(%s, %s)",tok,argb); }
+          else if(!strcmp(mtok0,"startswith")){ snprintf(tmpb,sizeof(tmpb),"stellar_str_startswith(%s, %s)",tok,argb); }
+          else if(!strcmp(mtok0,"endswith")){ snprintf(tmpb,sizeof(tmpb),"stellar_str_endswith(%s, %s)",tok,argb); }
+          else if(!strcmp(mtok0,"strip")){ snprintf(tmpb,sizeof(tmpb),"stellar_str_strip(&arena, %s)",tok); }
+          else if(!strcmp(mtok0,"count")){ const char *cty=g_fvars?vars_type(g_fvars,tok):NULL; if(cty&&!strcmp(cty,"str")) snprintf(tmpb,sizeof(tmpb),"stellar_str_count(%s, %s)",tok,argb); else if(cty&&!strncmp(cty,"list",4)&&strstr(cty,"str")) snprintf(tmpb,sizeof(tmpb),"stellar_str_list_count(%s, %s_len, %s)",tok,tok,argb); else snprintf(tmpb,sizeof(tmpb),"stellar_int_count(%s, %s_len, %s)",tok,tok,argb); }
+          else if(!strcmp(mtok0,"index")){ const char *ity=g_fvars?vars_type(g_fvars,tok):NULL; if(ity&&!strncmp(ity,"list",4)&&strstr(ity,"str")) snprintf(tmpb,sizeof(tmpb),"stellar_str_list_index(%s, %s_len, %s)",tok,tok,argb); else snprintf(tmpb,sizeof(tmpb),"stellar_int_index(%s, %s_len, %s)",tok,tok,argb); }
+          else if(!strcmp(mtok0,"sort")){ const char *sty=g_fvars?vars_type(g_fvars,tok):NULL; if(sty&&!strncmp(sty,"list",4)&&strstr(sty,"str")) snprintf(tmpb,sizeof(tmpb),"stellar_str_list_sort(%s, %s_len)",tok,tok); else snprintf(tmpb,sizeof(tmpb),"stellar_int_sort(%s, %s_len)",tok,tok); }
+          else if(!strcmp(mtok0,"reverse")){ const char *rty=g_fvars?vars_type(g_fvars,tok):NULL; if(rty&&!strncmp(rty,"list",4)&&strstr(rty,"str")) snprintf(tmpb,sizeof(tmpb),"stellar_str_list_reverse(%s, %s_len)",tok,tok); else snprintf(tmpb,sizeof(tmpb),"stellar_int_reverse(%s, %s_len)",tok,tok); }
+          else if(!strcmp(mtok0,"values")){ const char *vty=g_fvars?dict_values_type(g_fvars,tok):NULL; if(vty&&!strcmp(vty,"int")) snprintf(tmpb,sizeof(tmpb),"%s_ivals",tok); else if(vty&&!strcmp(vty,"str")) snprintf(tmpb,sizeof(tmpb),"%s_svals",tok); else { int mk=g_fvars?dict_mask(g_fvars,tok):0; snprintf(tmpb,sizeof(tmpb),"stellar_dict_values_mixed(&arena, %s_svals, %s_ivals, %s_len, %d)",tok,tok,tok,mk); } }
+          else if(!strcmp(mtok0,"items")){ int mk2=g_fvars?dict_mask(g_fvars,tok):0; const char *ity2=g_fvars?dict_values_type(g_fvars,tok):NULL; const char *sa="NULL", *ia="NULL"; char sab[128]={0}, iab[128]={0}; if(!ity2||!strcmp(ity2,"str")||!strcmp(ity2,"mixed")){ snprintf(sab,sizeof(sab),"%s_svals",tok); sa=sab; } if(!ity2||!strcmp(ity2,"int")||!strcmp(ity2,"mixed")){ snprintf(iab,sizeof(iab),"%s_ivals",tok); ia=iab; } snprintf(tmpb,sizeof(tmpb),"stellar_dict_items(&arena, %s_keys, %s, %s, %s_len, %d)",tok,sa,ia,tok,mk2); }
           else if(!strcmp(mtok0,"keys")){ snprintf(tmpb,sizeof(tmpb),"%s_keys",tok); }
           size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=aend+1; continue;
         }
@@ -282,6 +292,17 @@ static const char* infer_type(Emitter *e, const char *expr){
   if(!strncmp(expr,"stellar_str_replace",19)) return "str";
   if(!strncmp(expr,"stellar_int_slice",17)) return "list";
   if(!strncmp(expr,"stellar_str_list_slice",22)) return "list";
+  if(!strncmp(expr,"stellar_str_strip",17)) return "str";
+  if(!strncmp(expr,"stellar_str_find",16)) return "int";
+  if(!strncmp(expr,"stellar_str_startswith",22)) return "int";
+  if(!strncmp(expr,"stellar_str_endswith",20)) return "int";
+  if(!strncmp(expr,"stellar_str_count",17)) return "int";
+  if(!strncmp(expr,"stellar_int_count",17)) return "int";
+  if(!strncmp(expr,"stellar_str_list_count",22)) return "int";
+  if(!strncmp(expr,"stellar_int_index",17)) return "int";
+  if(!strncmp(expr,"stellar_str_list_index",22)) return "int";
+  if(!strncmp(expr,"stellar_dict_items",18)) return "list";
+  if(!strncmp(expr,"stellar_dict_values_mixed",25)) return "list";
   if(expr[0]=='"') return "str";
   if(expr[0]=='[') return "list";
   if(isdigit((unsigned char)expr[0])){ if(strchr(expr,'.')) return "float"; return "int"; }
@@ -298,6 +319,22 @@ static int emit_let_is_slice(const char *p){
 }
 
 static int emit_let(Emitter *e, const char *p){ emit_set_fvars(e->vars);
+  if(strstr(p,".values()")||strstr(p,".items()")){
+    char lhs2[MAX_NAME]={0}; const char *eq2=strstr(p," = "); if(eq2) copy_nstr(lhs2,sizeof(lhs2),p+4,(size_t)(eq2-(p+4)));
+    char san2[MAX_NAME]; sanitize_name(san2,sizeof(san2),lhs2);
+    char ex2[MAX_LINE]; copy_str(ex2,sizeof(ex2),eq2+3); emit_sanitize_expr(ex2,sizeof(ex2));
+    char base2[MAX_NAME]={0}; copy_nstr(base2,sizeof(base2),eq2+3,(size_t)(strstr(eq2+3,".")-(eq2+3)));
+    char bsan[MAX_NAME]; sanitize_name(bsan,sizeof(bsan),base2);
+    if(strstr(p,".values()")){
+      const char *vty2=dict_values_type(e->vars,base2);
+      if(vty2&&!strcmp(vty2,"int")){ fprintf(e->out,"  int *%s = %s;\n",san2,ex2); vars_set(e->vars,lhs2,"list"); }
+      else { fprintf(e->out,"  char **%s = %s;\n",san2,ex2); vars_set(e->vars,lhs2,"list_str"); }
+    } else {
+      fprintf(e->out,"  char **%s = %s;\n",san2,ex2); vars_set(e->vars,lhs2,"list_str");
+    }
+    fprintf(e->out,"  int %s_len = %s_len;\n",san2,bsan);
+    return 0;
+  }
   if(strstr(p,".keys()")){
     char lhs2[MAX_NAME]={0}; const char *eq2=strstr(p," = "); if(eq2) copy_nstr(lhs2,sizeof(lhs2),p+4,(size_t)(eq2-(p+4)));
     char san2[MAX_NAME]; sanitize_name(san2,sizeof(san2),lhs2);
@@ -376,9 +413,10 @@ static int emit_let(Emitter *e, const char *p){ emit_set_fvars(e->vars);
       dict_set(e->vars,name,keys[dcnt],vtypes[dcnt]);
       dcnt++;
     }
+    { int _hs=0,_hi=0; for(int _k=0;_k<dcnt;_k++){ if(!strcmp(vtypes[_k],"str")) _hs=1; else _hi=1; }
     fprintf(e->out,"  char **%s_keys = aalloc(&arena, %d*sizeof(char*));\n",san,LIST_CAP);
-    fprintf(e->out,"  char **%s_svals = aalloc(&arena, %d*sizeof(char*));\n",san,LIST_CAP);
-    fprintf(e->out,"  int *%s_ivals = aalloc(&arena, %d*sizeof(int));\n",san,LIST_CAP);
+    if(_hs) fprintf(e->out,"  char **%s_svals = aalloc(&arena, %d*sizeof(char*));\n",san,LIST_CAP);
+    if(_hi) fprintf(e->out,"  int *%s_ivals = aalloc(&arena, %d*sizeof(int));\n",san,LIST_CAP); }
     fprintf(e->out,"  int %s_len = %d;\n",san,dcnt);
     for(int i=0;i<dcnt;i++){
       fprintf(e->out,"  %s_keys[%d] = astrdup(&arena, \"%s\");\n",san,i,keys[i]);
@@ -463,6 +501,8 @@ static int emit_let(Emitter *e, const char *p){ emit_set_fvars(e->vars);
     else if(has&&!strcmp(annot,"float")){fprintf(e->out,"  double %s = %s;\n",san,expr);vars_set(e->vars,name,"float");}
     else if(!strcmp(infer_type(e,expr),"float")){fprintf(e->out,"  double %s = %s;\n",san,expr);vars_set(e->vars,name,"float");}
     else if(has&&!strcmp(annot,"str")){fprintf(e->out,"  char *%s = %s;\n",san,expr);vars_set(e->vars,name,"str");}
+    else if(!strcmp(infer_type(e,expr),"str")){fprintf(e->out,"  char *%s = %s;\n",san,expr);vars_set(e->vars,name,"str");}
+    else if(!strcmp(infer_type(e,expr),"list")){ if(strstr(expr,"stellar_str_")||strstr(expr,"_svals")||strstr(expr,"_keys")||strstr(expr,"dict_items")||strstr(expr,"dict_values_mixed")){fprintf(e->out,"  char **%s = %s;\n",san,expr);vars_set(e->vars,name,"list_str");} else {fprintf(e->out,"  int *%s = %s;\n",san,expr);vars_set(e->vars,name,"list");} }
     else {fprintf(e->out,"  int %s = %s;\n",san,expr);vars_set(e->vars,name,has?annot:"int");}
   }
   return 0;
@@ -547,7 +587,7 @@ int emit_simple(Emitter *e, const char *p){
     char ex[MAX_LINE]; copy_str(ex,sizeof(ex),s);
     expand_in_op(e,ex); emit_sanitize_expr(ex,sizeof(ex)); expand_len_typed(e,ex);
     if(ex[0]=='"') fprintf(e->out,"  printf(\"%%s\\n\", %s);\n",ex);
-    else if(strstr(ex,"_contains(")!=NULL) fprintf(e->out,"  printf(\"%%d\\n\", %s);\n",ex);
+    else if(strstr(ex,"_contains(")!=NULL||strstr(ex,"_find(")!=NULL||strstr(ex,"_count(")!=NULL||strstr(ex,"_index(")!=NULL||strstr(ex,"_startswith(")!=NULL||strstr(ex,"_endswith(")!=NULL) fprintf(e->out,"  printf(\"%%d\\n\", %s);\n",ex);
     else if(!strncmp(ex,"stellar_str_",12)||!strncmp(ex,"astrcat",7)) fprintf(e->out,"  printf(\"%%s\\n\", %s);\n",ex);
     else if(!strncmp(ex,"stellar_dict_get_str",20)) fprintf(e->out,"  printf(\"%%s\\n\", %s);\n",ex);
     else if(!strncmp(ex,"stellar_dict_get_int",20)) fprintf(e->out,"  printf(\"%%d\\n\", %s);\n",ex);

@@ -25,5 +25,7 @@ int vars_set(VarTable *t, const char *orig, const char *type);
 const char* vars_type(VarTable *t, const char *orig);
 int vars_exists(VarTable *t, const char *orig);
 int dict_set(VarTable *t, const char *dict, const char *key, const char *type);
+const char* dict_values_type(VarTable *t, const char *dict);
+int dict_mask(VarTable *t, const char *dict);
 const char* dict_type(VarTable *t, const char *dict, const char *key);
 #endif

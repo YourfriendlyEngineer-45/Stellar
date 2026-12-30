@@ -1,0 +1,31 @@
+let s = "  aeron josh  "
+let t = s.strip()
+print(t)
+print(t.startswith("aeron"))
+print(t.endswith("josh"))
+print(t.find("josh"))
+print(t.count("o"))
+let nums = [30, 10, 20]
+print(nums.count(10))
+print(nums.index(20))
+nums.sort()
+print(nums[0])
+print(nums[2])
+nums.reverse()
+print(nums[0])
+let words = ["b", "a", "c"]
+print(words.count("a"))
+print(words.index("c"))
+words.sort()
+print(words[0])
+let ds = {"a": "x", "b": "y"}
+let vs = ds.values()
+print(vs[0])
+print(vs.len())
+let di = {"a": 1, "b": 2}
+let vi = di.values()
+print(vi[1])
+print(vi.len())
+let items = ds.items()
+print(items[0])
+print(items.len())

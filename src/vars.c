@@ -44,3 +44,22 @@ const char* dict_type(VarTable *t, const char *d, const char *k){
   for(int i=0;i<t->dict_count;i++) if(!strcmp(t->dicts[i].dict,d)&&!strcmp(t->dicts[i].key,k)) return t->dicts[i].type;
   return NULL;
 }
+
+const char* dict_values_type(VarTable *t, const char *d){
+  int seen_str=0, seen_int=0;
+  for(int i=0;i<t->dict_count;i++) if(!strcmp(t->dicts[i].dict,d)){
+    if(!strcmp(t->dicts[i].type,"str")) seen_str=1; else seen_int=1;
+  }
+  if(seen_str&&seen_int) return "mixed";
+  if(seen_str) return "str";
+  if(seen_int) return "int";
+  return NULL;
+}
+int dict_mask(VarTable *t, const char *d){
+  int mask=0, bit=0;
+  for(int i=0;i<t->dict_count;i++) if(!strcmp(t->dicts[i].dict,d)){
+    if(!strcmp(t->dicts[i].type,"str")) mask|=(1<<bit);
+    bit++;
+  }
+  return mask;
+}
