@@ -1,0 +1,5 @@
+let name = "aeron josh"
+print(name.upper())
+print(name.lower())
+print(name.len())
+print(f"{name} has {len(name)} chars")

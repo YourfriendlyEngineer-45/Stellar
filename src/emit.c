@@ -110,11 +110,67 @@ const char *stellar_method_type(const char *method){ for(int i=0;i<g_nmeth;i++) 
 static char g_etype[16][64]; static int g_nenum=0;
 void stellar_enum_add(const char *type, const char *variant){ (void)variant; for(int i=0;i<g_nenum;i++) if(!strcmp(g_etype[i],type)) return; if(g_nenum<16){ copy_str(g_etype[g_nenum],64,type); g_nenum++; } }
 int stellar_is_enum(const char *type){ for(int i=0;i<g_nenum;i++) if(!strcmp(g_etype[i],type)) return 1; return 0; }
+
+static VarTable *g_fvars = NULL;
+void emit_set_fvars(VarTable *v){ g_fvars=v; }
+static void fstring_conv(const char *ex, char *out, size_t n){
+  char e2[512]={0}; copy_str(e2,sizeof(e2),ex);
+  emit_sanitize_expr(e2,sizeof(e2));
+  // len(x) -> (int)strlen(x) : sanitize left len( alone, expand here
+  if(!strncmp(e2,"len(",4)){ char inner[256]={0}; size_t L=strlen(e2); if(L>5) copy_nstr(inner,sizeof(inner),e2+4,L-5); char isan[256]={0}; copy_str(isan,sizeof(isan),inner); emit_sanitize_expr(isan,sizeof(isan)); snprintf(out,n,"stellar_int_str(&arena, (int)strlen(%s))",isan); return; }
+  if(strstr(e2,"strlen")){ snprintf(out,n,"stellar_int_str(&arena, %s)",e2); return; }
+  if(e2[0]=='"'){ snprintf(out,n,"astrdup(&arena, %s)",e2); return; }
+  if((e2[0]>='0'&&e2[0]<='9')||(e2[0]=='-'&&e2[1]>='0'&&e2[1]<='9')){ if(strchr(e2,'.')) snprintf(out,n,"stellar_float_str(&arena, %s)",e2); else snprintf(out,n,"stellar_int_str(&arena, %s)",e2); return; }
+  // single identifier? look up type
+  int single=1; for(size_t i=0;e2[i];i++) if(!(isalnum((unsigned char)e2[i])||e2[i]=='_')) single=0;
+  if(single && g_fvars){ const char *ty=vars_type(g_fvars,e2); if(ty&&!strcmp(ty,"int")){ snprintf(out,n,"stellar_int_str(&arena, %s)",e2); return; } if(ty&&!strcmp(ty,"float")){ snprintf(out,n,"stellar_float_str(&arena, %s)",e2); return; } }
+  // fn_ call returning int/float?
+  if(!strncmp(e2,"fn_",3)){ char fnn[64]={0}; sscanf(e2+3,"%63[^ (]",fnn); const char *fr=stellar_func_return(fnn); if(fr&&!strcmp(fr,"int")){ snprintf(out,n,"stellar_int_str(&arena, %s)",e2); return; } if(fr&&!strcmp(fr,"float")){ snprintf(out,n,"stellar_float_str(&arena, %s)",e2); return; } }
+  snprintf(out,n,"astrdup(&arena, %s)",e2);
+}
+static void fstring_expand(const char *src, char *out, size_t n){
+  char acc[4096]; snprintf(acc, sizeof(acc), "\"\"");
+  const char *p = src + 2;
+  const char *end = strrchr(src, '"');
+  if(!end || end<=p){ snprintf(out, n, "\"\""); return; }
+  char lit[512]; size_t li = 0;
+  while(p<end){
+    if(*p=='{' && p+1<end && p[1]!='{'){
+      if(li>0){ lit[li]=0; char tmp[4096]; snprintf(tmp, sizeof(tmp), "astrcat(&arena, %.900s, \"%.400s\")", acc, lit); snprintf(acc, sizeof(acc), "%.4000s", tmp); li=0; }
+      const char *cl = strchr(p, '}'); if(!cl) break;
+      char ex[256]={0}; size_t el=(size_t)(cl-p-1); if(el>=sizeof(ex)) el=sizeof(ex)-1; memcpy(ex, p+1, el);
+      char tmp[4096]; char conv[512]={0}; fstring_conv(ex, conv, sizeof(conv)); snprintf(tmp, sizeof(tmp), "astrcat(&arena, %.900s, %.400s)", acc, conv);
+      snprintf(acc, sizeof(acc), "%.4000s", tmp);
+      p=cl+1; continue;
+    }
+    if(*p=='{' && p+1<end && p[1]=='{'){ if(li<sizeof(lit)-1) lit[li++]='{'; p+=2; continue; }
+    if(*p=='}' && p+1<end && p[1]=='}'){ if(li<sizeof(lit)-1) lit[li++]='}'; p+=2; continue; }
+    if(li<sizeof(lit)-1) lit[li++]=*p;
+    p++;
+  }
+  if(li>0){ lit[li]=0; char tmp[4096]; snprintf(tmp, sizeof(tmp), "astrcat(&arena, %.900s, \"%.400s\")", acc, lit); snprintf(acc, sizeof(acc), "%.4000s", tmp); }
+  snprintf(out, n, "%s", acc);
+}
+
 void emit_sanitize_expr(char *expr, size_t n){
+  if(expr[0]=='f' && expr[1]=='"'){ fstring_expand(expr, expr, n); return; }
   char buf[MAX_LINE]; copy_str(buf,sizeof(buf),expr);
   char out[MAX_LINE]={0}; size_t oi=0;
   for(size_t i=0;buf[i] && oi<sizeof(out)-1;){
     if(buf[i]=='"'){
+      size_t q1=i+1; while(buf[q1] && buf[q1]!='"') q1++; if(buf[q1]=='"') q1++;
+      if(buf[q1]=='.'){
+        size_t mj=q1+1; while(isalnum((unsigned char)buf[mj])||buf[mj]=='_') mj++;
+        char mtokL[MAX_NAME]={0}; copy_nstr(mtokL,sizeof(mtokL),buf+q1+1,mj-(q1+1));
+        if(buf[mj]=='(' && (!strcmp(mtokL,"upper")||!strcmp(mtokL,"lower")||!strcmp(mtokL,"len")||!strcmp(mtokL,"split")||!strcmp(mtokL,"join"))){
+          char lit[512]={0}; copy_nstr(lit,sizeof(lit),buf+i,q1-i);
+          if(!strcmp(mtokL,"upper")||!strcmp(mtokL,"lower")){ char tmpb[512]; snprintf(tmpb,sizeof(tmpb),"stellar_str_%s(&arena, %s)",!strcmp(mtokL,"upper")?"upper":"lower",lit); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=mj+1; if(buf[i]==')') i++; continue; }
+          if(!strcmp(mtokL,"len")){ char tmpb[512]; snprintf(tmpb,sizeof(tmpb),"(int)strlen(%s)",lit); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=mj+1; if(buf[i]==')') i++; continue; }
+          size_t astart=mj+1; size_t aend=astart; int depth=1; while(buf[aend]&&depth>0){ if(buf[aend]=='(') depth++; else if(buf[aend]==')') depth--; if(depth>0) aend++; } char argb[256]={0}; copy_nstr(argb,sizeof(argb),buf+astart,aend-astart);
+          if(!strcmp(mtokL,"split")){ char tmpb[512]; snprintf(tmpb,sizeof(tmpb),"stellar_str_split(&arena, %s, %s)",lit,argb); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=aend+1; continue; }
+          if(!strcmp(mtokL,"join")){ char tmpb[512]; snprintf(tmpb,sizeof(tmpb),"stellar_str_join(&arena, %s, %s, %s_len)",lit,argb,argb); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=aend+1; continue; }
+        }
+      }
       out[oi++]=buf[i++];
       while(buf[i] && buf[i]!='"') out[oi++]=buf[i++];
       if(buf[i]=='"') out[oi++]=buf[i++];
@@ -135,9 +191,29 @@ void emit_sanitize_expr(char *expr, size_t n){
       // method call: obj.method( -> fn_Type_method(&obj,   or fn_Type_method(&obj  if no args
       if(buf[i]=='.'){
         size_t mj=i+1; while(isalnum((unsigned char)buf[mj])||buf[mj]=='_') mj++;
+        char mtok0[MAX_NAME]={0}; copy_nstr(mtok0,sizeof(mtok0),buf+i+1,mj-(i+1));
+        if(buf[mj]=='(' && (!strcmp(mtok0,"upper")||!strcmp(mtok0,"lower")||!strcmp(mtok0,"len")||!strcmp(mtok0,"pop"))){
+          char tmpb[256]; if(!strcmp(mtok0,"upper")) snprintf(tmpb,sizeof(tmpb),"stellar_str_upper(&arena, %s)",tok); else if(!strcmp(mtok0,"lower")) snprintf(tmpb,sizeof(tmpb),"stellar_str_lower(&arena, %s)",tok); else if(!strcmp(mtok0,"pop")) snprintf(tmpb,sizeof(tmpb),"%s[--%s_len]",tok,tok); else { const char *lty=g_fvars?vars_type(g_fvars,tok):NULL; if(lty&&!strncmp(lty,"list",4)) snprintf(tmpb,sizeof(tmpb),"%s_len",tok); else snprintf(tmpb,sizeof(tmpb),"(int)strlen(%s)",tok); } size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=mj+1; if(buf[i]==')') i++; continue;
+        }
+        if(buf[mj]=='(' && !strcmp(mtok0,"split")){
+          char tmpb[512]; size_t astart=mj+1; size_t aend=astart; int depth=1; while(buf[aend]&&depth>0){ if(buf[aend]=='(') depth++; else if(buf[aend]==')') depth--; if(depth>0) aend++; } char argb[256]={0}; copy_nstr(argb,sizeof(argb),buf+astart,aend-astart); snprintf(tmpb,sizeof(tmpb),"stellar_str_split(&arena, %s, %s)",tok,argb); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=aend+1; continue;
+        }
+        if(buf[mj]=='(' && !strcmp(mtok0,"join")){
+          char tmpb[512]; size_t astart=mj+1; size_t aend=astart; int depth=1; while(buf[aend]&&depth>0){ if(buf[aend]=='(') depth++; else if(buf[aend]==')') depth--; if(depth>0) aend++; } char argb[256]={0}; copy_nstr(argb,sizeof(argb),buf+astart,aend-astart); snprintf(tmpb,sizeof(tmpb),"stellar_str_join(&arena, %s, %s, %s_len)",tok,argb,argb); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=aend+1; continue;
+        }
+ while(isalnum((unsigned char)buf[mj])||buf[mj]=='_') mj++;
         char mtok[MAX_NAME]={0}; copy_nstr(mtok,sizeof(mtok),buf+i+1,mj-(i+1));
         const char *mtype=stellar_method_type(mtok);
         if(mtype && buf[mj]=='('){
+          if(!strcmp(mtok,"upper")||!strcmp(mtok,"lower")||!strcmp(mtok,"len")){
+            char tmpb[256]; if(!strcmp(mtok,"upper")) snprintf(tmpb,sizeof(tmpb),"stellar_str_upper(&arena, %s)",tok); else if(!strcmp(mtok,"lower")) snprintf(tmpb,sizeof(tmpb),"stellar_str_lower(&arena, %s)",tok); else snprintf(tmpb,sizeof(tmpb),"(int)strlen(%s)",tok); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=mj+1; if(buf[i]==')') i++; continue;
+          }
+          if(!strcmp(mtok,"split")){
+            char tmpb[512]; size_t astart=mj+1; size_t aend=astart; int depth=1; while(buf[aend]&&depth>0){ if(buf[aend]=='(') depth++; else if(buf[aend]==')') depth--; if(depth>0) aend++; } char argb[256]={0}; copy_nstr(argb,sizeof(argb),buf+astart,aend-astart); snprintf(tmpb,sizeof(tmpb),"stellar_str_split(&arena, %s, %s)",tok,argb); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=aend+1; continue;
+          }
+          if(!strcmp(mtok,"join")){
+            char tmpb[512]; size_t astart=mj+1; size_t aend=astart; int depth=1; while(buf[aend]&&depth>0){ if(buf[aend]=='(') depth++; else if(buf[aend]==')') depth--; if(depth>0) aend++; } char argb[256]={0}; copy_nstr(argb,sizeof(argb),buf+astart,aend-astart); snprintf(tmpb,sizeof(tmpb),"stellar_str_join(&arena, %s, %s, %s_len)",tok,argb,argb); size_t llb=strlen(tmpb); memcpy(out+oi,tmpb,llb); oi+=llb; i=aend+1; continue;
+          }
           char tmp[256]; snprintf(tmp,sizeof(tmp),"fn_%s_%s(&%s",mtype,mtok,tok);
           size_t ll=strlen(tmp); memcpy(out+oi,tmp,ll); oi+=ll;
           i=mj+1; // skip .method(
@@ -146,6 +222,7 @@ void emit_sanitize_expr(char *expr, size_t n){
           continue;
         }
       }
+      if(!strcmp(tok,"f") && buf[i]=='"'){ size_t q=i; while(buf[q] && buf[q]!='"') q++; if(buf[q]=='"') q++; while(buf[q] && buf[q]!='"') q++; if(buf[q]=='"') q++; char fsrc[2048]={0}; size_t fl=q-(i-1); if(fl>=sizeof(fsrc)) fl=sizeof(fsrc)-1; copy_nstr(fsrc,sizeof(fsrc),buf+i-1,fl); char fexp[2048]={0}; fstring_expand(fsrc,fexp,sizeof(fexp)); size_t ll=strlen(fexp); memcpy(out+oi,fexp,ll); oi+=ll; i=q; continue; }
       if(!strcmp(tok,"open")){ memcpy(out+oi,"stellar_read_file",17); oi+=17; continue; }
       if(!strcmp(tok,"input")){ memcpy(out+oi,"stellar_input",13); oi+=13; continue; }
       if(!strcmp(tok,"write")){ memcpy(out+oi,"stellar_write_file",18); oi+=18; continue; }
@@ -171,6 +248,10 @@ static const char* infer_type(Emitter *e, const char *expr){
   if(!strncmp(expr,"stellar_read_file",17)) return "str";
   if(!strncmp(expr,"stellar_input",13)) return "str";
   if(!strncmp(expr,"astrcat",7)) return "str";
+  if(!strncmp(expr,"stellar_str_upper",17)) return "str";
+  if(!strncmp(expr,"stellar_str_lower",17)) return "str";
+  if(!strncmp(expr,"stellar_str_join",16)) return "str";
+  if(!strncmp(expr,"stellar_str_split",17)) return "list";
   if(expr[0]=='"') return "str";
   if(expr[0]=='[') return "list";
   if(isdigit((unsigned char)expr[0])){ if(strchr(expr,'.')) return "float"; return "int"; }
@@ -178,7 +259,16 @@ static const char* infer_type(Emitter *e, const char *expr){
   const char *t=vars_type(e->vars,tok); if(t) return t;
   return "int";
 }
-static int emit_let(Emitter *e, const char *p){
+static int emit_let(Emitter *e, const char *p){ emit_set_fvars(e->vars);
+  if(strstr(p,".split(")){
+    char lhs2[MAX_NAME]={0}; const char *eq2=strstr(p," = "); if(eq2) copy_nstr(lhs2,sizeof(lhs2),p+4,(size_t)(eq2-(p+4)));
+    char san2[MAX_NAME]; sanitize_name(san2,sizeof(san2),lhs2);
+    char ex2[MAX_LINE]; copy_str(ex2,sizeof(ex2),eq2+3);
+    emit_sanitize_expr(ex2,sizeof(ex2)); expand_len_typed(e,ex2);
+    fprintf(e->out,"  char **%s = %s;\n",san2,ex2);
+    fprintf(e->out,"  int %s_len = stellar_split_len;\n",san2);
+    vars_set(e->vars,lhs2,"list_str"); return 0;
+  }
   char name[MAX_NAME]={0}, annot[16]={0}, expr[MAX_LINE]={0};
   const char *rest=p+4;
   char *colon=strchr(rest,':'); char *eq=strstr(rest," = ");
@@ -384,6 +474,7 @@ int emit_simple(Emitter *e, const char *p){
     char ex[MAX_LINE]; copy_str(ex,sizeof(ex),s);
     emit_sanitize_expr(ex,sizeof(ex)); expand_len_typed(e,ex);
     if(ex[0]=='"') fprintf(e->out,"  printf(\"%%s\\n\", %s);\n",ex);
+    else if(!strncmp(ex,"stellar_str_",12)||!strncmp(ex,"astrcat",7)) fprintf(e->out,"  printf(\"%%s\\n\", %s);\n",ex);
     else if(strchr(ex,'[') && strchr(ex,'"')){
       // dict access: user["name"]
       char base[MAX_NAME]={0}; size_t bl=0; while(ex[bl] && ex[bl]!='['){ base[bl]=ex[bl]; bl++; } base[bl]=0;

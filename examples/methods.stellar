@@ -1,0 +1,15 @@
+let name = "aeron josh"
+print(name.upper())
+print(name.lower())
+print(name.len())
+print(f"{name} has {len(name)} chars")
+let nums = [1, 2]
+nums.append(3)
+print(nums[2])
+let popped = nums.pop()
+print(popped)
+print(nums[1])
+let parts = "a,b,c".split(",")
+print(parts[1])
+print(parts.len())
+print(", ".join(parts))
