@@ -1,0 +1,9 @@
+let names = ["Aeron", "Josh", "Stellar"]
+print(names[0])
+print(len(names))
+for n in names:
+    print(n)
+let name: str = "Aeron"
+print(len(name))
+let hi = name + "!"
+print(hi)

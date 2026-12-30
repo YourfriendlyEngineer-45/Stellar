@@ -1,0 +1,19 @@
+type Circle:
+    r: float
+def Circle.area(self):
+    return 3.14 * self.r * self.r
+def Circle.grow(self, dr: float):
+    self.r = self.r + dr
+type Player:
+    hp: float
+    speed: float
+def Player.take_damage(self, dmg: float):
+    self.hp = self.hp - dmg
+let c = Circle(2.0)
+print(c.area())
+c.grow(1.0)
+print(c.r)
+print(c.area())
+let p = Player(100.0, 5.5)
+p.take_damage(25.5)
+print(p.hp)

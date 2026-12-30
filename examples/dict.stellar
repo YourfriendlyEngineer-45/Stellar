@@ -1,0 +1,7 @@
+let user = {"name": "Aeron", "age": 17}
+print(user["name"])
+print(user["age"])
+print(len(user))
+let nums = [1, 2]
+print(nums[0])
+print(len(nums))

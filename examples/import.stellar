@@ -1,0 +1,6 @@
+import math
+print(math_add(2, 3))
+print(math_mul(4, 5))
+print(math_max(10, 7))
+let user = {"name": "Aeron", "age": 17}
+print(user["name"])

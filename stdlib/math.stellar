@@ -1,0 +1,16 @@
+def math_add(a, b):
+    return a + b
+def math_sub(a, b):
+    return a - b
+def math_mul(a, b):
+    return a * b
+def math_max(a, b):
+    if a > b:
+        return a
+    else:
+        return b
+def math_min(a, b):
+    if a < b:
+        return a
+    else:
+        return b

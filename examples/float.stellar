@@ -1,0 +1,15 @@
+let pi = 3.14
+print(pi)
+let x: float = 1.5
+print(x)
+print(7 / 2)
+print(7.0 / 2)
+type Circle:
+    r: float
+def area(c: Circle):
+    return 3.14 * c.r * c.r
+let c = Circle(2.0)
+print(c.r)
+print(area(c))
+let half = 7.0 / 2
+print(half)

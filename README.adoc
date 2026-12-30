@@ -1,0 +1,78 @@
+= Stellar
+:toc:
+:icons: font
+
+Stellar is a small language with Python ease, Rust safety, and Arena-only memory.
+
+No GC. No malloc / free per value. One arena, freed in one instruction.
+
+== Governance
+
+Stellar is led by a Benevolent Dictator.
+
+* Benevolent Dictator: Aeron Josh O. Lebrilla
+
+The Benevolent Dictator has final say on language design, syntax, and releases.
+Proposals are welcome. Decisions are final.
+
+== Install
+
+[source,bash]
+
+./install.sh
+# Installs GCC if missing, runs build.sh, installs `stellar` to ~/.local/bin
+export PATH="$HOME/.local/bin:$PATH"
+stellar examples/hello.stellar out/hello.c
+
+
+== Build
+
+[source,bash]
+
+./build.sh
+# Builds ./pyrust only, does NOT install
+./pyrust examples/hello.stellar out/hello.c
+gcc -O2 -Wall -Wextra -Werror -o out/hello out/hello.c
+./out/hello
+
+
+Build flags: `-std=c11 -pedantic -Wall -Wextra -Werror -O2`. A warning is a failed build.
+
+== Example
+
+[source,python]
+
+type Circle:
+    r: float
+
+def Circle.area(self):
+    return 3.14 * self.r * self.r
+
+enum Status:
+    Ok
+    Err
+
+let c = Circle(2.0)
+print(c.area())
+
+match Status.Ok:
+    case Status.Ok:
+        print("good")
+    case Status.Err:
+        print("bad")
+
+
+== Features
+
+* Functions, `if / elif / else`, `for`, `while`, `break` / `continue`
+* `int`, `float`, `str`, lists, dicts
+* `type` structs, methods with `self`
+* `enum` + `match`
+* `import` + stdlib
+* File I/O: `open`, `write`, `input`
+* CLI: `argv`
+* Arena-only allocation
+
+== License
+
+Apache 2.0. See `LICENSE`.

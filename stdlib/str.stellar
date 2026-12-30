@@ -1,0 +1,4 @@
+def str_len(s):
+    return len(s)
+def str_upper_len(s):
+    return len(s)

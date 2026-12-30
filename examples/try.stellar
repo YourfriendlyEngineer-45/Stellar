@@ -1,0 +1,20 @@
+let score = 10
+print(score)
+
+try arena attempt:
+    let risky = 999
+    print(risky)
+    let msg = "this might fail"
+    print(msg)
+    fail
+
+print(score)
+
+try arena attempt2:
+    let good = 777
+    print(good)
+    let kept = "this is kept!"
+
+print(kept)
+print(good)
+print(score)

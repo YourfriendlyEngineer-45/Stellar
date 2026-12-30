@@ -1,0 +1,12 @@
+# Build output
+pyrust
+stellar
+bin/
+out/
+# Test outputs
+*.txt
+hello.txt
+out.txt
+cli.txt
+# OS / Editor
+.DS_Store

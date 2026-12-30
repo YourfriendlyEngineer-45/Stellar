@@ -1,0 +1,22 @@
+let nums = [1, 2, 3]
+print(nums[0])
+print(len(nums))
+
+nums.append(4)
+print(nums[3])
+print(len(nums))
+
+for x in nums:
+    print(x)
+
+let total = 0
+for y in nums:
+    total = total + y
+print(total)
+
+with arena temp:
+    let tmp = [99, 100]
+    print(tmp[0])
+    print(len(tmp))
+
+print(nums[0])

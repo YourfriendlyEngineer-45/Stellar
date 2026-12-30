@@ -1,0 +1,10 @@
+let x = 10
+print(x)
+
+with arena temp:
+    let y = 999
+    print(y)
+    let z = y + 1
+    print(z)
+
+print(x)

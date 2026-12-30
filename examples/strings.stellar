@@ -1,0 +1,15 @@
+let name = "Aeron"
+print(name)
+print("Hello from PyRust")
+
+let x = 42
+print(x)
+
+with arena temp:
+    let temp_msg = "this will die"
+    print(temp_msg)
+    let y = 999
+    print(y)
+
+print(name)
+print(x)

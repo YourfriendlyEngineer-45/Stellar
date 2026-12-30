@@ -1,0 +1,23 @@
+enum Status:
+    Ok
+    Err
+    Pending
+def handle(s: Status):
+    match s:
+        case Status.Ok:
+            print("good")
+        case Status.Err:
+            print("bad")
+        case Status.Pending:
+            print("wait")
+handle(Status.Ok)
+handle(Status.Err)
+handle(Status.Pending)
+let code = 2
+match code:
+    case 1:
+        print("one")
+    case 2:
+        print("two")
+    case _:
+        print("other")

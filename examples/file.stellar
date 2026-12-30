@@ -1,0 +1,8 @@
+let data = open("notes.txt")
+print(data)
+write("out.txt", "Hello Stellar")
+let back = open("out.txt")
+print(back)
+let greeting = "Hi " + "Aeron" + "!"
+write("hello.txt", greeting)
+print(greeting)

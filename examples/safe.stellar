@@ -1,0 +1,13 @@
+let x: int = 10
+let name: str = "Aeron"
+let nums: list = [1, 2, 3]
+
+def double(x):
+    return x * 2
+
+let double: int = 5
+print(double)
+print(double(x))
+print(name)
+print(nums[0])
+print(len(nums))

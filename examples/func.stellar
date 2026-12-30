@@ -1,0 +1,22 @@
+def add(a, b):
+    let c = a + b
+    return c
+
+def dbl(x):
+    return x * 2
+
+def greet():
+    return "Hello from function!"
+
+let r = add(10, 20)
+print(r)
+let d = dbl(r)
+print(d)
+let msg = greet()
+print(msg)
+
+with arena temp:
+    let t = add(100, 5)
+    print(t)
+
+print(r)

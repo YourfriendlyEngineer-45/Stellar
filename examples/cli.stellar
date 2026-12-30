@@ -1,0 +1,4 @@
+let ok = write("cli.txt", "it works")
+print(ok)
+let missing = open("no_such_file_123.txt")
+print(len(missing))
