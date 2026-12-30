@@ -26,13 +26,23 @@ $ stellar examples/hello.stellar \
     out/hello.c
 ....
 
+== Usage
+
+....
+$ stellar run examples/hello.stellar
+$ stellar build examples/hello.stellar -o hello
+$ ./hello
+$ stellar --help
+$ stellar --version
+....
+
 == Build
 
-Builds `./pyrust` only. Does NOT install.
+Builds `./stellar` only. Does NOT install.
 
 ....
 $ ./build.sh
-$ ./pyrust examples/hello.stellar \
+$ ./stellar examples/hello.stellar \
     out/hello.c
 $ gcc -O2 -Wall -Wextra -Werror \
     -o out/hello out/hello.c
