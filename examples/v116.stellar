@@ -1,0 +1,21 @@
+let name = "aeron josh"
+print(name[1:4])
+print(name[:3])
+print(name[6:])
+print(name.replace("aeron", "stellar"))
+print("josh" in name)
+print(name.contains("zzz"))
+let nums = [10, 20, 30, 40]
+let sub = nums[1:3]
+print(sub[0])
+print(sub[1])
+print(sub.len())
+print(20 in nums)
+print(nums.contains(99))
+let d = {"name": "aeron", "age": 17}
+print(d.get("name", "anon"))
+print(d.get("city", "manila"))
+print(d.get("age", 0))
+let ks = d.keys()
+print(ks[0])
+print(ks.len())

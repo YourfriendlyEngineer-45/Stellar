@@ -142,12 +142,14 @@ StellarResult compile_file(const char *in_path, const char *out_path){
   fprintf(out,"typedef struct { char *base; size_t off; size_t cap; } Arena;\nArena arena;\n");
   fprintf(out,"static __attribute__((unused)) void* aalloc(Arena *a, size_t s){ s=(s+7)&~7; void *p=a->base+a->off; a->off+=s; memset(p,0,s); return p; }\n");
   fprintf(out,"static __attribute__((unused)) int dict_index(char **keys, int len, const char *k){ for(int i=0;i<len;i++) if(!strcmp(keys[i],k)) return i; return -1; }\n");
+  fprintf(out,"static __attribute__((unused)) const char* stellar_dict_get_str(char **keys, char **vals, int n, const char *k, const char *def){ int i=dict_index(keys,n,k); return i>=0?vals[i]:def; }\n");
+  fprintf(out,"static __attribute__((unused)) int stellar_dict_get_int(char **keys, int *vals, int n, const char *k, int def){ int i=dict_index(keys,n,k); return i>=0?vals[i]:def; }\n");
   fprintf(out,"static __attribute__((unused)) char* astrdup(Arena *a, const char *s){ size_t n=strlen(s)+1; char *p=aalloc(a,n); memcpy(p,s,n); return p; }\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_read_file(const char *path){ FILE *f=fopen(path,\"r\"); if(!f) return astrdup(&arena,\"\"); fseek(f,0,SEEK_END); long n=ftell(f); fseek(f,0,SEEK_SET); if(n<0) n=0; char *b=aalloc(&arena,(size_t)n+1); size_t r=fread(b,1,(size_t)n,f); b[r]=0; fclose(f); return b; }\n");
   fprintf(out,"static __attribute__((unused)) int stellar_write_file(const char *path, const char *txt){ FILE *f=fopen(path,\"w\"); if(!f) return 0; fputs(txt,f); fclose(f); return 1; }\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_input(void){ char buf[1024]; if(!fgets(buf,sizeof(buf),stdin)) return astrdup(&arena,\"\"); size_t l=strlen(buf); while(l>0&&(buf[l-1]=='\\n'||buf[l-1]=='\\r')) buf[--l]=0; return astrdup(&arena,buf); }\n");
   fprintf(out,"static __attribute__((unused)) char* astrcat(Arena *a, const char *x, const char *y){ size_t n=strlen(x)+strlen(y)+1; char *p=aalloc(a,n); snprintf(p,n,\"%%s%%s\",x,y); return p; }\n");
-  fprintf(out,"static int stellar_split_len=0;\n");
+  fprintf(out,"static int stellar_split_len=0; static int stellar_slice_len=0;\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_str_upper(Arena *a, const char *s){ size_t n=strlen(s); char *q=aalloc(a,n+1); for(size_t i=0;i<n;i++){ char c=s[i]; if(c>=97&&c<=122) c-=32; q[i]=c; } q[n]=0; return q; }\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_str_lower(Arena *a, const char *s){ size_t n=strlen(s); char *q=aalloc(a,n+1); for(size_t i=0;i<n;i++){ char c=s[i]; if(c>=65&&c<=90) c+=32; q[i]=c; } q[n]=0; return q; }\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_int_str(Arena *a, int v){ char *q=aalloc(a,32); snprintf(q,32,\"%%d\",v); return q; }\n");
@@ -155,6 +157,13 @@ StellarResult compile_file(const char *in_path, const char *out_path){
   fprintf(out,"#define stellar_any_str(a,v) __builtin_choose_expr(__builtin_types_compatible_p(typeof(v),int), stellar_int_str(a,v), __builtin_choose_expr(__builtin_types_compatible_p(typeof(v),double), stellar_float_str(a,v), astrdup(a,v)))\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_str_join(Arena *a, const char *sep, char **parts, int n){ if(n<=0) return astrdup(a,\"\"); size_t tot=1; for(int i=0;i<n;i++) tot+=strlen(parts[i]); tot+=strlen(sep)*(size_t)(n>0?n-1:0); char *q=aalloc(a,tot); q[0]=0; for(int i=0;i<n;i++){ if(i) strcat(q,sep); strcat(q,parts[i]); } return q; }\n");
   fprintf(out,"static __attribute__((unused)) char** stellar_str_split(Arena *a, const char *s, const char *sep){ char **o=aalloc(a,64*sizeof(char*)); int n=0; const char *cur=s; while(1){ const char *f=strstr(cur,sep); if(!f){ o[n++]=astrdup(a,cur); break; } size_t L=(size_t)(f-cur); char *tok=aalloc(a,L+1); memcpy(tok,cur,L); tok[L]=0; o[n++]=tok; cur=f+strlen(sep); if(n>=64) break; } stellar_split_len=n; return o; }\n");
+  fprintf(out,"static __attribute__((unused)) char* stellar_str_slice(Arena *a, const char *s, int st, int en){ int n=(int)strlen(s); if(st<0) st=0; if(en<0||en>n) en=n; if(st>en) st=en; int L=en-st; char *q=aalloc(a,(size_t)L+1); memcpy(q,s+st,(size_t)L); q[L]=0; return q; }\n");
+  fprintf(out,"static __attribute__((unused)) char* stellar_str_replace(Arena *a, const char *s, const char *old, const char *nw){ const char *f=strstr(s,old); if(!f) return astrdup(a,s); size_t pre=(size_t)(f-s); size_t n=pre+strlen(nw)+strlen(f+strlen(old))+1; char *q=aalloc(a,n); memcpy(q,s,pre); q[pre]=0; strcat(q,nw); strcat(q,f+strlen(old)); return q; }\n");
+  fprintf(out,"static __attribute__((unused)) int stellar_str_contains(const char *s, const char *sub){ return strstr(s,sub)!=NULL; }\n");
+  fprintf(out,"static __attribute__((unused)) int stellar_int_contains(int *a, int n, int v){ for(int i=0;i<n;i++) if(a[i]==v) return 1; return 0; }\n");
+  fprintf(out,"static __attribute__((unused)) int stellar_str_list_contains(char **a, int n, const char *v){ for(int i=0;i<n;i++) if(!strcmp(a[i],v)) return 1; return 0; }\n");
+  fprintf(out,"static __attribute__((unused)) int* stellar_int_slice(Arena *a, int *s, int st, int en, int n, int *outn){ if(st<0) st=0; if(en<0||en>n) en=n; if(st>en) st=en; int L=en-st; int *q=aalloc(a,(size_t)(L>0?L:1)*sizeof(int)); for(int i=0;i<L;i++) q[i]=s[st+i]; *outn=L; return q; }\n");
+  fprintf(out,"static __attribute__((unused)) char** stellar_str_list_slice(Arena *a, char **s, int st, int en, int n, int *outn){ if(st<0) st=0; if(en<0||en>n) en=n; if(st>en) st=en; int L=en-st; char **q=aalloc(a,(size_t)(L>0?L:1)*sizeof(char*)); for(int i=0;i<L;i++) q[i]=s[st+i]; *outn=L; return q; }\n");
   // v1.12: enum blocks -> typedef enum
   for(int i=0;i<nlines;i++){
     int ind=get_indent(lines[i]); char *pp=lines[i]+ind; char *nn=strchr(pp,'\n'); if(nn) *nn=0;
