@@ -17,23 +17,25 @@ Proposals are welcome. Decisions are final.
 
 == Install
 
+Installs GCC if missing, runs build.sh, and installs `stellar` to `~/.local/bin`.
+
 [source,bash]
 
-./install.sh
-# Installs GCC if missing, runs build.sh, installs `stellar` to ~/.local/bin
-export PATH="$HOME/.local/bin:$PATH"
-stellar examples/hello.stellar out/hello.c
+$ ./install.sh
+$ export PATH="$HOME/.local/bin:$PATH"
+$ stellar examples/hello.stellar out/hello.c
 
 
 == Build
 
+Builds `./pyrust` only. Does NOT install.
+
 [source,bash]
 
-./build.sh
-# Builds ./pyrust only, does NOT install
-./pyrust examples/hello.stellar out/hello.c
-gcc -O2 -Wall -Wextra -Werror -o out/hello out/hello.c
-./out/hello
+$ ./build.sh
+$ ./pyrust examples/hello.stellar out/hello.c
+$ gcc -O2 -Wall -Wextra -Werror -o out/hello out/hello.c
+$ ./out/hello
 
 
 Build flags: `-std=c11 -pedantic -Wall -Wextra -Werror -O2`. A warning is a failed build.
