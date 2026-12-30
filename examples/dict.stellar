@@ -1,3 +1,7 @@
+# Copyright 2026 Aeron Josh O. Lebrilla
+# Licensed under the Apache License, Version 2.0.
+# See LICENSE for details.
+
 let user = {"name": "Aeron", "age": 17}
 print(user["name"])
 print(user["age"])

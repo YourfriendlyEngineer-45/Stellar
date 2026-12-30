@@ -1,3 +1,7 @@
+# Copyright 2026 Aeron Josh O. Lebrilla
+# Licensed under the Apache License, Version 2.0.
+# See LICENSE for details.
+
 let ok = write("cli.txt", "it works")
 print(ok)
 let missing = open("no_such_file_123.txt")

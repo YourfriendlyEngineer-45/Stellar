@@ -1,3 +1,7 @@
+# Copyright 2026 Aeron Josh O. Lebrilla
+# Licensed under the Apache License, Version 2.0.
+# See LICENSE for details.
+
 let nums = [1, 2, 3]
 print(nums[0])
 print(len(nums))

@@ -1,3 +1,7 @@
+# Copyright 2026 Aeron Josh O. Lebrilla
+# Licensed under the Apache License, Version 2.0.
+# See LICENSE for details.
+
 import math
 print(math_add(2, 3))
 print(math_mul(4, 5))
