@@ -19,31 +19,31 @@ Proposals are welcome. Decisions are final.
 
 Installs GCC if missing, runs build.sh, and installs `stellar` to `~/.local/bin`.
 
-[source,bash]
-
+....
 $ ./install.sh
 $ export PATH="$HOME/.local/bin:$PATH"
-$ stellar examples/hello.stellar out/hello.c
-
+$ stellar examples/hello.stellar \
+    out/hello.c
+....
 
 == Build
 
 Builds `./pyrust` only. Does NOT install.
 
-[source,bash]
-
+....
 $ ./build.sh
-$ ./pyrust examples/hello.stellar out/hello.c
-$ gcc -O2 -Wall -Wextra -Werror -o out/hello out/hello.c
+$ ./pyrust examples/hello.stellar \
+    out/hello.c
+$ gcc -O2 -Wall -Wextra -Werror \
+    -o out/hello out/hello.c
 $ ./out/hello
-
+....
 
 Build flags: `-std=c11 -pedantic -Wall -Wextra -Werror -O2`. A warning is a failed build.
 
 == Example
 
-[source,python]
-
+....
 type Circle:
     r: float
 
@@ -62,7 +62,7 @@ match Status.Ok:
         print("good")
     case Status.Err:
         print("bad")
-
+....
 
 == Features
 
