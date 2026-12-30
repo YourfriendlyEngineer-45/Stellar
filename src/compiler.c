@@ -149,7 +149,7 @@ StellarResult compile_file(const char *in_path, const char *out_path){
   fprintf(out,"static __attribute__((unused)) int stellar_write_file(const char *path, const char *txt){ FILE *f=fopen(path,\"w\"); if(!f) return 0; fputs(txt,f); fclose(f); return 1; }\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_input(void){ char buf[1024]; if(!fgets(buf,sizeof(buf),stdin)) return astrdup(&arena,\"\"); size_t l=strlen(buf); while(l>0&&(buf[l-1]=='\\n'||buf[l-1]=='\\r')) buf[--l]=0; return astrdup(&arena,buf); }\n");
   fprintf(out,"static __attribute__((unused)) char* astrcat(Arena *a, const char *x, const char *y){ size_t n=strlen(x)+strlen(y)+1; char *p=aalloc(a,n); snprintf(p,n,\"%%s%%s\",x,y); return p; }\n");
-  fprintf(out,"static int stellar_split_len=0; static int stellar_slice_len=0;\n");
+  fprintf(out,"static int stellar_split_len=0; static int __attribute__((unused)) stellar_slice_len=0;\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_str_upper(Arena *a, const char *s){ size_t n=strlen(s); char *q=aalloc(a,n+1); for(size_t i=0;i<n;i++){ char c=s[i]; if(c>=97&&c<=122) c-=32; q[i]=c; } q[n]=0; return q; }\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_str_lower(Arena *a, const char *s){ size_t n=strlen(s); char *q=aalloc(a,n+1); for(size_t i=0;i<n;i++){ char c=s[i]; if(c>=65&&c<=90) c+=32; q[i]=c; } q[n]=0; return q; }\n");
   fprintf(out,"static __attribute__((unused)) char* stellar_int_str(Arena *a, int v){ char *q=aalloc(a,32); snprintf(q,32,\"%%d\",v); return q; }\n");

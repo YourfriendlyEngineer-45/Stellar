@@ -289,6 +289,14 @@ static const char* infer_type(Emitter *e, const char *expr){
   const char *t=vars_type(e->vars,tok); if(t) return t;
   return "int";
 }
+
+static int emit_let_is_slice(const char *p){
+  const char *e=strstr(p," = "); if(!e) return 0; e+=3;
+  const char *b=strchr(e,'['); if(!b) return 0;
+  const char *c=strchr(b,':'); const char *r=strchr(b,']');
+  return c&&r&&c<r;
+}
+
 static int emit_let(Emitter *e, const char *p){ emit_set_fvars(e->vars);
   if(strstr(p,".keys()")){
     char lhs2[MAX_NAME]={0}; const char *eq2=strstr(p," = "); if(eq2) copy_nstr(lhs2,sizeof(lhs2),p+4,(size_t)(eq2-(p+4)));
@@ -299,7 +307,7 @@ static int emit_let(Emitter *e, const char *p){ emit_set_fvars(e->vars);
     fprintf(e->out,"  int %s_len = %s_len;\n",san2,bsan);
     vars_set(e->vars,lhs2,"list_str"); return 0;
   }
-  if(strchr(p,'[') && strchr(p,':') && strstr(p," = ")){
+  if(emit_let_is_slice(p)){
     char lhs2[MAX_NAME]={0}; const char *eq2=strstr(p," = "); copy_nstr(lhs2,sizeof(lhs2),p+4,(size_t)(eq2-(p+4)));
     char san2[MAX_NAME]; sanitize_name(san2,sizeof(san2),lhs2);
     char ex2[MAX_LINE]; copy_str(ex2,sizeof(ex2),eq2+3); emit_sanitize_expr(ex2,sizeof(ex2)); expand_len_typed(e,ex2);
